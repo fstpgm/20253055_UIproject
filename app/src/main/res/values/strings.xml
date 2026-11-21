@@ -1,7 +1,9 @@
 <resources>
     <string name="app_name">UIproject</string>
 
+    <string name="title_edit">개인정보 가리기</string>
+    <string name="hint_loading">사진에서 개인정보를 찾는 중입니다...</string>
     <string name="hint_tap">검은 박스를 누르면 해제, 글자를 누르면 가림. 인식 안 된 부분은 드래그해서 가리세요.</string>
     <string name="btn_reset">초기화</string>
-    <string name="btn_save">저장</string>
+    <string name="btn_done">완료</string>
 </resources>

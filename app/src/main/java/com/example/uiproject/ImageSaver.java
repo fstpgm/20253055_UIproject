@@ -16,22 +16,30 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Log;
 
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class ImageSaver {
+public final class ImageSaver {
 
     private static final String TAG = "ImageSaver";
+    private static final String CACHE_DIR = "masked";
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private ImageSaver() {}
 
     public interface Callback {
         void onSaved(Uri uri);
     }
 
-    public static void saveMaskedImageAsync(Context context, Bitmap original, List<MaskRegion> regions, Callback callback) {
+    public static void exportMaskedAsync(Context context, Bitmap original, List<MaskRegion> regions, Callback callback) {
         List<Path> paths = new ArrayList<>();
         for (MaskRegion region : regions) {
             if (region.isConfirmed()) paths.add(region.toPath(1f, 0f, 0f));
@@ -40,21 +48,57 @@ public class ImageSaver {
         Handler main = new Handler(Looper.getMainLooper());
 
         EXECUTOR.execute(() -> {
-            Uri uri = save(app, original, paths);
+            Uri uri = writeMaskedToCache(app, original, paths);
             main.post(() -> callback.onSaved(uri));
         });
     }
 
-    private static Uri save(Context context, Bitmap original, List<Path> paths) {
+    public static void saveToGalleryAsync(Context context, Uri source, Callback callback) {
+        Context app = context.getApplicationContext();
+        Handler main = new Handler(Looper.getMainLooper());
+
+        EXECUTOR.execute(() -> {
+            Uri uri = copyToGallery(app, source);
+            main.post(() -> callback.onSaved(uri));
+        });
+    }
+
+    private static Uri writeMaskedToCache(Context context, Bitmap original, List<Path> paths) {
         Bitmap output = original.copy(Bitmap.Config.ARGB_8888, true);
         Canvas canvas = new Canvas(output);
 
         Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         maskPaint.setColor(Color.BLACK);
         maskPaint.setStyle(Paint.Style.FILL);
-
         for (Path p : paths) canvas.drawPath(p, maskPaint);
 
+        File dir = new File(context.getCacheDir(), CACHE_DIR);
+        if (!dir.exists() && !dir.mkdirs()) {
+            output.recycle();
+            return null;
+        }
+        File[] old = dir.listFiles();
+        if (old != null) {
+            for (File f : old) f.delete();
+        }
+
+        File file = new File(dir, "SafeMask_" + System.currentTimeMillis() + ".png");
+        boolean ok = false;
+        try (OutputStream out = new FileOutputStream(file)) {
+            ok = output.compress(Bitmap.CompressFormat.PNG, 100, out);
+        } catch (Exception e) {
+            Log.e(TAG, "export failed", e);
+        } finally {
+            output.recycle();
+        }
+        if (!ok) {
+            file.delete();
+            return null;
+        }
+        return FileProvider.getUriForFile(context, context.getPackageName() + ".fileprovider", file);
+    }
+
+    private static Uri copyToGallery(Context context, Uri source) {
         ContentValues values = new ContentValues();
         values.put(MediaStore.Images.Media.DISPLAY_NAME, "SafeMask_" + System.currentTimeMillis() + ".png");
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
@@ -64,16 +108,26 @@ public class ImageSaver {
         }
 
         ContentResolver resolver = context.getContentResolver();
-        Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        Uri uri;
+        try {
+            uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        } catch (Exception e) {
+            Log.e(TAG, "insert failed", e);
+            return null;
+        }
         if (uri == null) return null;
 
         boolean ok = false;
-        try (OutputStream out = resolver.openOutputStream(uri)) {
-            ok = out != null && output.compress(Bitmap.CompressFormat.PNG, 100, out);
+        try (InputStream in = resolver.openInputStream(source);
+             OutputStream out = resolver.openOutputStream(uri)) {
+            if (in != null && out != null) {
+                byte[] buffer = new byte[8192];
+                int size;
+                while ((size = in.read(buffer)) != -1) out.write(buffer, 0, size);
+                ok = true;
+            }
         } catch (Exception e) {
-            Log.e(TAG, "저장 실패", e);
-        } finally {
-            output.recycle();
+            Log.e(TAG, "save failed", e);
         }
 
         if (!ok) {

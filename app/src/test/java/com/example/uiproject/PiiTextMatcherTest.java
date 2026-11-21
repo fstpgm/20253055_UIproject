@@ -49,6 +49,10 @@ public class PiiTextMatcherTest {
     @Test public void sample4_carPlate_spacedPipe() { assertEquals("CAR_PLATE:34가 827 |", run("34가 827 |")); }
     @Test public void sample4_card() { assertEquals("CARD:9402-1234-5678-9이2", run("우리카드 9402-1234-5678-9이2")); }
 
+    @Test public void picker_email_spaceAfterDot() { assertEquals("EMAIL:jìnho.kim92@naver. com", run("jìnho.kim92@naver. com")); }
+    @Test public void picker_card_keyword_noisyLastGroup() { assertEquals("CARD:9402-1234-5678-9q이2", run("우리카드 9402-1234-5678-9q이2")); }
+    @Test public void picker_account_keyword() { assertEquals("ACCOUNT:110- 234-567890", run("신한 110- 234-567890")); }
+
     @Test public void standaloneName_rejectsCommonWords() {
         assertTrue(!PiiTextMatcher.isStandaloneName("연락처"));
         assertTrue(!PiiTextMatcher.isStandaloneName("이메일"));
