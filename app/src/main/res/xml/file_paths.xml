@@ -3,4 +3,7 @@
     <cache-path
         name="masked"
         path="masked/" />
+    <files-path
+        name="history"
+        path="history/" />
 </paths>

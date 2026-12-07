@@ -24,13 +24,18 @@ public class MaskRegion {
     }
 
     public MaskRegion(String id, RectF rect, PointF[] quad, MaskType type, boolean isConfirmed, boolean userAdded) {
+        this(id, rect, quad, type, isConfirmed, type, isConfirmed, userAdded);
+    }
+
+    public MaskRegion(String id, RectF rect, PointF[] quad, MaskType type, boolean isConfirmed,
+                      MaskType initialType, boolean initialConfirmed, boolean userAdded) {
         this.id = id;
         this.rect = rect;
         this.quad = quad;
         this.type = type;
         this.isConfirmed = isConfirmed;
-        this.initialType = type;
-        this.initialConfirmed = isConfirmed;
+        this.initialType = initialType;
+        this.initialConfirmed = initialConfirmed;
         this.userAdded = userAdded;
     }
 
@@ -42,6 +47,8 @@ public class MaskRegion {
     public boolean isConfirmed() { return isConfirmed; }
     public void setConfirmed(boolean confirmed) { isConfirmed = confirmed; }
     public boolean isUserAdded() { return userAdded; }
+    public MaskType getInitialType() { return initialType; }
+    public boolean isInitialConfirmed() { return initialConfirmed; }
 
     public void resetToInitial() {
         type = initialType;
