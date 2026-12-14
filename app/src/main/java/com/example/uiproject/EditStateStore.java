@@ -27,17 +27,29 @@ public final class EditStateStore {
     public static final class State {
         public final Bitmap bitmap;
         public final List<MaskRegion> regions;
+        public final MaskStyle style;
+        public final String emoji;
+        public final int emojiBgColor;
 
-        State(Bitmap bitmap, List<MaskRegion> regions) {
+        State(Bitmap bitmap, List<MaskRegion> regions, MaskStyle style, String emoji, int emojiBgColor) {
             this.bitmap = bitmap;
             this.regions = regions;
+            this.style = style;
+            this.emoji = emoji;
+            this.emojiBgColor = emojiBgColor;
         }
     }
 
     private EditStateStore() {}
 
-    public static String serialize(List<MaskRegion> regions) throws JSONException {
-        return toJson(regions).toString();
+    public static String serialize(List<MaskRegion> regions, MaskStyle style, String emoji, int emojiBgColor)
+            throws JSONException {
+        JSONObject o = new JSONObject();
+        o.put("style", style.name());
+        o.put("emoji", emoji);
+        o.put("emojiBgColor", emojiBgColor);
+        o.put("regions", toJson(regions));
+        return o.toString();
     }
 
     public static void save(Context context, String historyId, Bitmap source, String json)
@@ -83,8 +95,15 @@ public final class EditStateStore {
                     read += n;
                 }
             }
-            List<MaskRegion> regions = fromJson(new JSONArray(new String(bytes, StandardCharsets.UTF_8)));
-            return new State(bitmap, regions);
+            String text = new String(bytes, StandardCharsets.UTF_8).trim();
+            if (text.startsWith("[")) {
+                return new State(bitmap, fromJson(new JSONArray(text)), MaskStyle.BLACK, null, 0xFFFFE8A1);
+            }
+            JSONObject o = new JSONObject(text);
+            return new State(bitmap, fromJson(o.getJSONArray("regions")),
+                    MaskStyle.valueOf(o.optString("style", MaskStyle.BLACK.name())),
+                    o.optString("emoji", null),
+                    o.optInt("emojiBgColor", 0xFFFFE8A1));
         } catch (IOException | JSONException | IllegalArgumentException e) {
             return null;
         }

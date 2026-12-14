@@ -26,6 +26,7 @@ public class PersonalDataDetector {
 
     private static final float PADDING_RATIO = 0.15f;
     private static final float END_PADDING_RATIO = 0.3f;
+    private static final float CANDIDATE_PADDING_RATIO = 0.1f;
 
     public static void detect(Bitmap bitmap, Callback callback) {
         InputImage image = InputImage.fromBitmap(bitmap, 0);
@@ -94,7 +95,9 @@ public class PersonalDataDetector {
             Rect box = elements.get(i).getBoundingBox();
             if (box == null) continue;
             PointF[] quad = elementQuad(elements.get(i));
-            out.add(new MaskRegion("region_" + (idCounter[0]++), new RectF(box), quad, MaskType.OTHER, false));
+            if (quad == null) continue;
+            padQuad(quad, imgW, imgH, CANDIDATE_PADDING_RATIO, CANDIDATE_PADDING_RATIO);
+            out.add(new MaskRegion("region_" + (idCounter[0]++), boundsOf(quad), quad, MaskType.OTHER, false));
         }
         return found;
     }
@@ -161,13 +164,17 @@ public class PersonalDataDetector {
     }
 
     private static void padQuad(PointF[] q, int imgW, int imgH) {
+        padQuad(q, imgW, imgH, END_PADDING_RATIO, PADDING_RATIO);
+    }
+
+    private static void padQuad(PointF[] q, int imgW, int imgH, float endRatio, float sideRatio) {
         float ux = q[1].x - q[0].x, uy = q[1].y - q[0].y;
         float vx = q[3].x - q[0].x, vy = q[3].y - q[0].y;
         float ul = (float) Math.hypot(ux, uy), vl = (float) Math.hypot(vx, vy);
         if (ul == 0 || vl == 0) return;
         ux /= ul; uy /= ul; vx /= vl; vy /= vl;
-        float pu = vl * END_PADDING_RATIO;
-        float pv = vl * PADDING_RATIO;
+        float pu = vl * endRatio;
+        float pv = vl * sideRatio;
 
         float[][] sign = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
         for (int i = 0; i < 4; i++) {

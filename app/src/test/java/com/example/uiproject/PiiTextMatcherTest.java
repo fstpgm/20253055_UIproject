@@ -70,6 +70,38 @@ public class PiiTextMatcherTest {
     @Test public void wordWithI_notConverted() { assertEquals("", run("이메일 주소는 없습니다")); }
     @Test public void nameKeyword_withParticle_notName() { assertEquals("", run("이름은 비공개")); }
 
+    @Test public void ext_phone_closingParen() { assertEquals("PHONE:010)2345-2342", run("010)2345-2342")); }
+    @Test public void ext_phone_parenthesized() { assertEquals("PHONE:010) 2345-2342", run("(010) 2345-2342")); }
+    @Test public void ext_phone_international() { assertEquals("PHONE:+82 10-1234-5678", run("+82 10-1234-5678")); }
+    @Test public void ext_phone_internationalZero() { assertEquals("PHONE:+82 (0)10-1234-5678", run("+82 (0)10-1234-5678")); }
+    @Test public void ext_phone_maskedMiddle() { assertEquals("PHONE:010-****-1234", run("010-****-1234")); }
+    @Test public void ext_phone_maskedLast() { assertEquals("PHONE:010-1234-XXXX", run("010-1234-XXXX")); }
+    @Test public void ext_rrn_noDash() { assertEquals("RRN:0001013123456", run("0001013123456")); }
+    @Test public void ext_rrn_masked() { assertEquals("RRN:000101-3●●●●●●", run("000101-3●●●●●●")); }
+    @Test public void ext_email_spacedAt() { assertEquals("EMAIL:example @ gmail.com", run("example @ gmail.com")); }
+    @Test public void ext_card_masked() { assertEquals("CARD:1234-****-****-5678", run("1234-****-****-5678")); }
+    @Test public void ext_account_masked() { assertEquals("ACCOUNT:123-***-456789", run("계좌번호: 123-***-456789")); }
+    @Test public void ext_name_customer() { assertEquals("NAME:홍길동", run("홍길동 고객님")); }
+    @Test public void ext_name_honorific() { assertEquals("NAME:김철수", run("김철수 귀하")); }
+    @Test public void ext_address_unit() { assertEquals("ADDRESS:101동 1203호", run("101동 1203호")); }
+    @Test public void ext_address_road() { assertEquals("ADDRESS:상도로 369", run("상도로 369")); }
+    @Test public void ext_passport_letterMiddle() { assertEquals("PASSPORT:M123A4567", run("여권번호: M123A4567")); }
+    @Test public void ext_passport_digits() { assertEquals("PASSPORT:M12345678", run("여권번호: M12345678")); }
+    @Test public void ext_license() { assertEquals("LICENSE:12-26-123456-01", run("운전면허번호: 12-26-123456-01")); }
+    @Test public void ext_authCode() { assertEquals("AUTH_CODE:123456", run("인증번호: 123456")); }
+    @Test public void ext_otp() { assertEquals("AUTH_CODE:123456", run("OTP: 123456")); }
+    @Test public void ext_tracking() { assertEquals("TRACKING:1234-5678-9012", run("운송장번호: 1234-5678-9012")); }
+
+    @Test public void ocr_phone_maskedGarbled() { assertEquals("PHONE:010-**_ 1 234", run("등록 번호 :010-**_ 1 234")); }
+    @Test public void ocr_card_maskedGarbled() { assertEquals("CARD:1234-****_*_5678", run("카드 1234-****_*_5678")); }
+
+    @Test public void ext_road_commonWords_notAddress() {
+        assertEquals("", run("새로 2"));
+        assertEquals("", run("택배로 2개 보냈어요"));
+        assertEquals("", run("오후 3시까지"));
+    }
+    @Test public void ext_rrn_invalidDate_notRrn() { assertEquals("", run("0013453123456")); }
+
     @Test public void offsets_mapBackToOriginal() {
         String s = "연락처 : 이0-5678-[234";
         List<PiiTextMatcher.Match> ms = PiiTextMatcher.find(s);

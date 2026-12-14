@@ -36,6 +36,7 @@ android {
 }
 
 dependencies {
+    implementation("com.github.yukuku:ambilwarna:2.0.1")
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

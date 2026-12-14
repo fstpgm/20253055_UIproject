@@ -3,7 +3,8 @@
 
     <string name="title_edit">개인정보 가리기</string>
     <string name="hint_loading">사진에서 개인정보를 찾는 중입니다...</string>
-    <string name="hint_tap">검은 박스를 누르면 해제, 글자를 누르면 가림. 인식 안 된 부분은 드래그해서 가리세요.</string>
+    <!-- 수정 부분 -->
+    <string name="hint_tap">가림영역을 누르면 해제, 점선으로 표시된 글자를 누르면 가림. 인식 안 된 부분은 드래그해서 가리세요.</string>
     <string name="btn_reset">초기화</string>
     <string name="btn_done">완료</string>
 </resources>

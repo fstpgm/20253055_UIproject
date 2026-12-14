@@ -1,5 +1,6 @@
 package com.example.uiproject;
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import com.example.uiproject.databinding.ActivityHomeBinding;
 
 import java.io.File;
+import java.util.ArrayList;
 
 public class HomeActivity extends AppCompatActivity {
 
@@ -24,15 +26,25 @@ public class HomeActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker =
             registerForActivityResult(
-                    new ActivityResultContracts.PickVisualMedia(),
-                    uri -> {
-                        if (uri != null) {
-                            selectedImageUri = uri;
+                    new ActivityResultContracts.PickMultipleVisualMedia(BatchActivity.MAX_PHOTOS),
+                    uris -> {
+                        if (uris == null || uris.isEmpty()) return;
+                        if (uris.size() == 1) {
+                            selectedImageUri = uris.get(0);
                             Intent intent = new Intent(this, MainActivity.class);
                             intent.putExtra(MainActivity.EXTRA_SOURCE_URI, selectedImageUri);
                             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             startActivity(intent);
+                            return;
                         }
+                        ArrayList<Uri> list = new ArrayList<>(uris);
+                        Intent intent = new Intent(this, BatchActivity.class);
+                        intent.putParcelableArrayListExtra(BatchActivity.EXTRA_SOURCE_URIS, list);
+                        ClipData clip = ClipData.newRawUri("", list.get(0));
+                        for (int i = 1; i < list.size(); i++) clip.addItem(new ClipData.Item(list.get(i)));
+                        intent.setClipData(clip);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(intent);
                     }
             );
 

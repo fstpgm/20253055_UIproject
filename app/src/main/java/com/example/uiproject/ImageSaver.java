@@ -4,10 +4,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
+//삭제됨 Color, Paint
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -38,18 +35,27 @@ public final class ImageSaver {
     public interface Callback {
         void onSaved(Uri uri);
     }
-
-    public static void exportMaskedAsync(Context context, Bitmap original, List<MaskRegion> regions, Callback callback) {
-        List<Path> paths = new ArrayList<>();
+    //함수 인자 수정됨.
+    public static void exportMaskedAsync(Context context, Bitmap original, List<MaskRegion> regions, MaskStyle style, String emoji, int emojiBgColor, Callback callback) {
+        List<MaskRegion> targets = new ArrayList<>();
         for (MaskRegion region : regions) {
-            if (region.isConfirmed()) paths.add(region.toPath(1f, 0f, 0f));
+            if (region.isConfirmed()) targets.add(region);
         }
         Context app = context.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
 
         EXECUTOR.execute(() -> {
-            Uri uri = writeMaskedToCache(app, original, paths);
-            main.post(() -> callback.onSaved(uri));
+            //기존 2줄 삭제 및 수정
+            Uri uri;
+            try{
+                uri = writeMaskedToCache(app, original, targets, style, emoji, emojiBgColor);
+            }catch (RuntimeException e){
+                Log.e(TAG, "masked export failed", e);
+                uri = null;
+            }
+            Uri result = uri;
+            main.post(()-> callback.onSaved(result));
+            //수정끝
         });
     }
 
@@ -62,16 +68,11 @@ public final class ImageSaver {
             main.post(() -> callback.onSaved(uri));
         });
     }
-
-    private static Uri writeMaskedToCache(Context context, Bitmap original, List<Path> paths) {
-        Bitmap output = original.copy(Bitmap.Config.ARGB_8888, true);
-        Canvas canvas = new Canvas(output);
-
-        Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        maskPaint.setColor(Color.BLACK);
-        maskPaint.setStyle(Paint.Style.FILL);
-        for (Path p : paths) canvas.drawPath(p, maskPaint);
-
+    //함수인자 수정됨
+    private static Uri writeMaskedToCache(Context context, Bitmap original, List<MaskRegion> regions, MaskStyle style, String emoji, int emojiBgColor) {
+        //4줄 삭제 및 수정
+        Bitmap output = MaskRenderer.render(original, regions, style, emoji, emojiBgColor);
+        //수정끝
         File dir = new File(context.getCacheDir(), CACHE_DIR);
         if (!dir.exists() && !dir.mkdirs()) {
             output.recycle();

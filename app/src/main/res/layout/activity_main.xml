@@ -64,6 +64,88 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
+    <!-- 가림영역 다채화 UI-->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="15dp"
+        android:text="가림 스타일"
+        android:textColor="#555555"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="15dp"
+        android:paddingEnd="15dp"
+        android:paddingTop="4dp">
+
+        <android.widget.Button
+            android:id="@+id/btnBlack"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="0dp"
+            android:background="@drawable/round_save"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="2dp"
+            android:enabled="false"
+            android:text="■\n검은색"
+            android:textAllCaps="false"
+            android:textColor="#5787DD"
+            android:textSize="12sp" />
+
+        <android.widget.Button
+            android:id="@+id/btnBlur"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="5dp"
+            android:background="@drawable/round_save"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="2dp"
+            android:enabled="false"
+            android:text="▰\n안전 블러"
+            android:textAllCaps="false"
+            android:textColor="#5787DD"
+            android:textSize="12sp" />
+
+        <android.widget.Button
+            android:id="@+id/btnMosaic"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="5dp"
+            android:background="@drawable/round_save"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="2dp"
+            android:enabled="false"
+            android:text="▦\n안전 모자이크"
+            android:textAllCaps="false"
+            android:textColor="#5787DD"
+            android:textSize="12sp" />
+
+        <android.widget.Button
+            android:id="@+id/btnEmoji"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:layout_marginStart="5dp"
+            android:background="@drawable/round_save"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:padding="2dp"
+            android:enabled="false"
+            android:text="😊\n이모지"
+            android:textAllCaps="false"
+            android:textColor="#5787DD"
+            android:textSize="12sp" />
+
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

@@ -27,12 +27,43 @@ public class CustomCanvasView extends View {
     private Bitmap sourceBitmap;
     private final List<MaskRegion> maskRegions = new ArrayList<>();
     private OnRegionsChangedListener listener;
+    //수정됨
+    private MaskStyle maskStyle = MaskStyle.BLACK;
+    private String selectedEmoji = "😊";
+    private int emojiBgColor = 0xFFFFE8A1;
 
-    private Paint maskPaint;
+    public void setEmojiBgColor(int color){
+        emojiBgColor = color | 0xFF000000;
+        invalidate();
+    }
+
+    public int getEmojiBgColor(){
+        return emojiBgColor;
+    }
+
+    public void setMaskStyle(MaskStyle style, String emoji){
+        maskStyle = style;
+        if (emoji != null)
+            selectedEmoji = emoji;
+        invalidate();
+    }
+
+    public MaskStyle getMaskStyle(){
+        return maskStyle;
+    }
+
+    public String getSelectedEmoji(){
+        return selectedEmoji;
+    }
+
+    //수정끝
+    //삭제됨
     private Paint labelBgPaint;
     private Paint labelTextPaint;
     private Paint releasedStrokePaint;
     private Paint releasedFillPaint;
+    private Paint candidateStrokePaint;
+    private Paint candidateFillPaint;
     private Paint dragStrokePaint;
     private Paint dragFillPaint;
     private float labelPadH;
@@ -62,9 +93,7 @@ public class CustomCanvasView extends View {
     }
 
     private void initPaints() {
-        maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        maskPaint.setColor(Color.BLACK);
-        maskPaint.setStyle(Paint.Style.FILL);
+        //삭제됨
 
         labelBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         labelBgPaint.setStyle(Paint.Style.FILL);
@@ -79,6 +108,15 @@ public class CustomCanvasView extends View {
         releasedStrokePaint.setPathEffect(new DashPathEffect(new float[]{dp(4), dp(3)}, 0));
         releasedFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         releasedFillPaint.setStyle(Paint.Style.FILL);
+
+        candidateStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        candidateStrokePaint.setStyle(Paint.Style.STROKE);
+        candidateStrokePaint.setStrokeWidth(dp(2f));
+        candidateStrokePaint.setColor(0xFFFF1493);
+        candidateStrokePaint.setPathEffect(new DashPathEffect(new float[]{dp(5), dp(3)}, 0));
+        candidateFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        candidateFillPaint.setStyle(Paint.Style.FILL);
+        candidateFillPaint.setColor(0x26FF1493);
 
         dragStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dragStrokePaint.setStyle(Paint.Style.STROKE);
@@ -144,7 +182,12 @@ public class CustomCanvasView extends View {
         canvas.drawBitmap(sourceBitmap, srcRect, dstRect, null);
 
         for (MaskRegion region : maskRegions) {
-            if (region.isConfirmed() || region.getType() == MaskType.OTHER) continue;
+            if (region.isConfirmed()) continue;
+            if (region.getType() == MaskType.OTHER) {
+                canvas.drawPath(region.toPath(scale, offsetX, offsetY), candidateFillPaint);
+                canvas.drawPath(region.toPath(scale, offsetX, offsetY), candidateStrokePaint);
+                continue;
+            }
             int color = region.getType().getColor();
             releasedFillPaint.setColor((color & 0x00FFFFFF) | 0x26000000);
             releasedStrokePaint.setColor(color);
@@ -155,7 +198,14 @@ public class CustomCanvasView extends View {
         List<MaskRegion> drawn = new ArrayList<>();
         for (MaskRegion region : maskRegions) {
             if (!region.isConfirmed()) continue;
-            canvas.drawPath(region.toPath(scale, offsetX, offsetY), maskPaint);
+            //수정됨
+            canvas.save();
+            canvas.clipRect(dstRect);
+            canvas.translate(offsetX, offsetY);
+            canvas.scale(scale, scale);
+            MaskRenderer.draw(canvas, region, maskStyle, selectedEmoji, emojiBgColor);
+            canvas.restore();
+            //수정끝
             drawn.add(region);
         }
 
@@ -245,7 +295,9 @@ public class CustomCanvasView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (sourceBitmap == null) return false;
+        //수정됨
+        if (sourceBitmap == null || !isEnabled()) return false;
+        //수정끝
         float x = event.getX(), y = event.getY();
 
         switch (event.getActionMasked()) {
